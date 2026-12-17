@@ -1,8 +1,12 @@
-name: Generate Contribution Snake
+# Snake and Pac-Man both publish to the `output` branch, so they run in one
+# workflow: two separate workflows would overwrite each other's files.
+name: Generate contribution graphs
 on:
   schedule:
     - cron: "0 0 * * *"   # every day at midnight UTC
   workflow_dispatch:      # allows manual run
+  push:
+    branches: [main]
 
 permissions:
   contents: write
@@ -10,10 +14,8 @@ permissions:
 jobs:
   generate:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     steps:
-      - name: Checkout repo
-        uses: actions/checkout@v4
       - name: Generate snake SVGs
         uses: Platane/snk/svg-only@v3
         with:
@@ -21,10 +23,17 @@ jobs:
           outputs: |
             dist/github-contribution-grid-snake.svg
             dist/github-contribution-grid-snake-dark.svg?palette=github-dark
+
+      - name: Generate Pac-Man SVGs
+        uses: abozanona/pacman-contribution-graph@v5.0.0
+        with:
+          github_user_name: ${{ github.repository_owner }}
+          games: pacman
+
       - name: Push to output branch
         uses: peaceiris/actions-gh-pages@v3
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
           publish_dir: ./dist
           publish_branch: output
-          commit_message: "Update contribution snake [skip ci]"
+          commit_message: "Update contribution graphs [skip ci]"
